@@ -4,7 +4,7 @@ const BROKERS=window.__mqttUrls||['wss://broker.hivemq.com:8884/mqtt','wss://bro
 async function Relay(){
   if(!window.mqtt)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='js/mqtt.min.js';e.onload=ok;e.onerror=()=>{e.remove();no(new Error('load'))};document.head.appendChild(e)});
   return{async join(name){
-    const id=Math.random().toString(36).slice(2,12),topic='skyace45-wd2026/'+name,P=new Map(),heard=new Map(),t0=()=>performance.now();
+    const id=Math.random().toString(36).slice(2,12),topic='skyace45-wd2026/v2/'+name,P=new Map(),heard=new Map(),t0=()=>performance.now();
     let mine={},seq=0,allAt=0,closed=false,ready;const first=new Promise(r=>ready=r);
     const cl=BROKERS.map((u,i)=>{const c=mqtt.connect(u,{clientId:'sa'+Math.random().toString(36).slice(2,12),clean:true,reconnectPeriod:2000,connectTimeout:7000});
       c.on('connect',()=>c.subscribe(topic,{qos:0},e=>{if(!e){c.ok=true;ready(true)}}));c.on('close',()=>{c.ok=false});c.on('error',()=>{});
@@ -26,7 +26,7 @@ const Net=(()=>{
   const others=()=>room?room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.v===1):[];
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   async function until(f,ms){const e=Date.now()+ms;while(Date.now()<e){const v=f();if(v)return v;await wait(120)}return null}
-  async function enter(c){room=await api.join('w45-'+c)}
+  async function enter(c){room=await api.join('w45b-'+c)}
   function reset(){on=false;host=false;peer=null;peerId='';code='';if(room){room.leave().catch(()=>{});room=null}me={}}
   async function create(info){if(!await cap())return{err:offErr()};
     for(let k=0;k<6;k++){const c=String(1000+Math.floor(Math.random()*9000));try{await enter(c)}catch(e){room=null;return{err:e&&e.code||'net'}}

@@ -1,5 +1,5 @@
 // 화면과 코드는 항상 새것을 먼저 받고, 그림과 음악은 내용이 바뀔 때만 다시 받는다
-const APP='sky-app',ART='sky-art-c7f7648af7';
+const APP='sky-app',ART='sky-art-26ece331a5';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('sky-')&&n!==APP&&n!==ART).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);

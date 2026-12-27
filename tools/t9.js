@@ -1,0 +1,3 @@
+// 판 구성: 적 종류와 수, 두 기기에서 같은지
+const {serve,launch}=require('./br');(async()=>{const s=await serve(__dirname+'/../out',8180);const b=await launch();const p=await b.newPage({viewport:{width:390,height:800}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:8180/index.html');await p.waitForFunction('window.__ui&&__ui.state==="title"');
+console.log(await p.evaluate(()=>{let o='';for(let i=0;i<10;i++)for(const d of i?[2]:[0,2,4]){const c={};let same=true;for(let z=0;z<4;z++){const a=G.plan(i,100+z,d);same=same&&JSON.stringify(a)===JSON.stringify(G.plan(i,100+z,d));a.forEach(e=>c[e.k]=(c[e.k]||0)+1)}o+=`판${i+1} 난이도${d} ${same} `+Object.entries(c).map(([k,v])=>k+v/4).join(' ')+'\n'}return o}));await b.close();s.close()})()

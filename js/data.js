@@ -37,7 +37,7 @@ const STAGES=[
  {n:'적의 군수 공장',b:'레일건 요새 타이탄',pal:'bk',mus:'m2',gnd:'land',dim:.20,core:'#ffd040'},
  {n:'궤도 요새',b:'최종 병기 오메가',pal:'rd',mus:'m1',gnd:'none',dim:.10,core:'#ff2040'}];
 // 적: s 스프라이트, r 충돌 반지름, hp, sc 점수, ex 폭발 크기
-const FOES={a:{s:'a',r:17,hp:10,sc:200,ex:1},b:{s:'b',r:19,hp:34,sc:500,ex:1.2},c:{s:'c',r:18,hp:26,sc:400,ex:1.1},d:{s:'d',r:16,hp:7,sc:150,ex:.9},e:{s:'e',r:34,hp:210,sc:2500,ex:2},f:{s:'f',r:56,hp:1500,sc:12000,ex:4},g:{s:'g',r:22,hp:40,sc:1000,ex:1.3},heli:{s:'heli',r:20,hp:85,sc:1200,ex:1.5},tank:{s:'tank',r:16,hp:42,sc:600,ex:1.2,gr:1},truck:{s:'truck',r:18,hp:70,sc:900,ex:1.4,gr:1},bunk:{s:'bunk',r:24,hp:125,sc:1500,ex:1.7,gr:1},boat:{s:'boat',r:18,hp:66,sc:900,ex:1.4,gr:1},dst:{s:'dst',r:30,hp:460,sc:5000,ex:3,gr:1},orb:{s:'orb',r:20,hp:110,sc:1500,ex:1.5},mine:{s:'mine',r:15,hp:26,sc:300,ex:1.2}};
+const FOES={a:{s:'a',r:17,hp:10,sc:200,ex:1},b:{s:'b',r:19,hp:34,sc:500,ex:1.2},c:{s:'c',r:18,hp:26,sc:400,ex:1.1},d:{s:'d',r:16,hp:7,sc:150,ex:.9},e:{s:'e',r:34,hp:210,sc:2500,ex:2},f:{s:'f',r:56,hp:1500,sc:12000,ex:4},g:{s:'g',r:22,hp:40,sc:1000,ex:1.3},heli:{s:'heli',r:20,hp:85,sc:1200,ex:1.5},tank:{s:'tank',r:16,hp:60,sc:600,ex:1.2,gr:1},truck:{s:'truck',r:18,hp:100,sc:900,ex:1.4,gr:1},bunk:{s:'bunk',r:24,hp:620,sc:3000,ex:2.2,gr:1},ht:{s:'ht',r:25,hp:330,sc:2200,ex:2.2,gr:1},base:{s:'base',r:46,hp:1900,sc:9000,ex:3.6,gr:1},bb:{s:'bb',r:26,hh:104,hp:2300,sc:12000,ex:4,gr:1},boat:{s:'boat',r:18,hp:110,sc:900,ex:1.4,gr:1},dst:{s:'dst',r:22,hh:66,hp:800,sc:5000,ex:3,gr:1},orb:{s:'orb',r:20,hp:110,sc:1500,ex:1.5},mine:{s:'mine',r:15,hp:26,sc:300,ex:1.2}};
 // 보스 포구 위치(모델 좌표)와 공격 순서: [닫힌 상태, 변신 상태]
 const BOSSES=[
  {m:[[0,3.4],[5.8,0],[-5.8,0],[10,0],[-10,0]],a:['turrets','fan','missiles'],z:['ring','arms','spiral','fan']},
@@ -50,3 +50,11 @@ const BOSSES=[
  {m:[[0,7.6],[9.2,10],[-9.2,10],[4.6,-3.4],[-4.6,-3.4]],a:['bombs','arms','fan'],z:['rain','laser2','bombs','flower']},
  {m:[[0,12],[7.4,7.4],[-7.4,7.4],[7.4,-7.4],[-7.4,-7.4]],a:['laser','ring','turrets'],z:['laser2','spiral2','wall','flower']},
  {m:[[0,9],[9.6,14],[-9.6,14],[13,-4],[-13,-4]],a:['fan','flower','laser','missiles'],z:['laser2','spiral2','bombs','flower','rain','arms']}];
+
+// 난이도 5단계: hp 적 체력, bs 탄 속도, rate 공격 간격, gap 적이 나오는 간격, boss 보스 체력, em 한 화면의 적 미사일 수, stock 여분 비행기
+const LEVELS=[
+ {n:'아주 쉬움',hp:.6,bs:.62,rate:1.7,gap:1.4,boss:.55,em:4,stock:4},
+ {n:'쉬움',hp:.8,bs:.76,rate:1.3,gap:1.18,boss:.75,em:7,stock:3},
+ {n:'보통',hp:1,bs:.9,rate:1,gap:1,boss:1,em:11,stock:2},
+ {n:'어려움',hp:1.2,bs:1.05,rate:.8,gap:.87,boss:1.25,em:15,stock:2},
+ {n:'지옥',hp:1.45,bs:1.2,rate:.62,gap:.75,boss:1.5,em:20,stock:1}];

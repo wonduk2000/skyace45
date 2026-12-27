@@ -18,10 +18,10 @@ at={};items=[]
 sz=dict(a=104,b=108,c=108,d=100,e=184,f=300,g=124)
 for f in sorted(glob.glob('raw/f_*')):
     n=f[6:-4];items.append((n,fit(f,sz[n[0]])))
-us=dict(tank=88,tur=95,tur2=92,tur3=120,truck=100,bunk=112,boat=130,dst=300,heli=150,rot=150,orb=100,mine=76)
+us=dict(tank=88,tur=95,tur2=92,tur3=120,truck=100,bunk=112,boat=130,dst=300,ht=132,base=228,bb=470,heli=150,rot=150,orb=100,mine=76)
 for f in sorted(glob.glob('raw/u_*')):
     n=f[6:-4];items.append((n,fit(f,us[n.split('_')[0]])))
-items.sort(key=lambda t:-t[1].height);x=y=rh=0;WW=1200;pl=[]
+items.sort(key=lambda t:-t[1].height);x=y=rh=0;WW=1500;pl=[]
 for n,m in items:
     if x+m.width>WW:x=0;y+=rh+2;rh=0
     pl.append((x,y,m));at[n]=[x,y,m.width,m.height];x+=m.width+2;rh=max(rh,m.height)

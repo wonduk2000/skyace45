@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-v="6670ffcabd"><head><meta charset="utf-8">
+<html lang="ko" data-v="78b2cd84e3"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>스카이 에이스 45</title>
 <meta name="claude:search" content="휴대폰에서 터치로 하는 세로 비행기 슈팅 게임(슈팅, 비행기 게임, 1945류). 최신·구형 비행기 20종 중 하나를 골라 10판을 깨고, 방 번호로 둘이 함께 할 수 있다. 미사일 10단계 업그레이드, 기 모으기, 폭탄 필살기, 변신하는 보스, 엔딩 영상이 있다.">
@@ -55,6 +55,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-of
 .bar{display:flex;align-items:center;gap:8px}.bar b{width:44px}.bar i{height:9px;flex:1;background:repeating-linear-gradient(90deg,var(--or) 0 calc(20% - 2px),#0000 0 20%) 0/var(--v) 100% no-repeat,#ffffff1c;border-radius:2px}
 .w{display:flex;justify-content:space-between;gap:8px}.w b{color:var(--sky);font-weight:700}
 #stg{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;margin-bottom:10px}#stg button{flex:none;min-width:52px;min-height:44px;background:#ffffff18;border-radius:5px;font-weight:700}#stg button[aria-pressed=true]{background:var(--or)}
+.lvl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0 0 10px}.lvl button{min-height:44px;padding:2px;background:#ffffff1c;border-radius:5px;font-weight:700;font-size:14px;line-height:1.15}.lvl button[aria-pressed=true]{background:var(--or)}
 #duo{background:var(--tealD)}
 .code{font-size:72px;text-align:center;letter-spacing:.14em;text-indent:.14em;background:var(--cream);color:var(--ink);border-radius:8px;padding:10px 0 4px;line-height:1.1;min-height:92px}
 #pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
@@ -96,19 +97,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-of
 <section class="scr" id="hangar" hidden><div class="hd"><button class="back" id="hBack">뒤로</button><h2>비행기 고르기</h2></div>
  <div id="show"><span class="por"></span><span class="nm d"></span><span class="ct"></span></div>
  <div class="tabs" role="tablist"><button role="tab" data-t="0">최신식 10종</button><button role="tab" data-t="1">구형 10종</button></div><div id="grid"></div>
- <div id="spec"></div><div id="stg" hidden></div><button class="btn" id="hGo">출격!</button></section>
+ <div id="spec"></div><div class="lvl" id="hLv"></div><div id="stg" hidden></div><button class="btn" id="hGo">출격!</button></section>
 
 <section class="scr" id="duo" hidden><div class="hd"><button class="back" id="dBack">뒤로</button><h2>둘이 하기</h2></div>
  <div id="dPick"><input class="inp" id="name" maxlength="8" placeholder="내 이름 (예: 아빠)" aria-label="내 이름"><div style="height:12px"></div><button class="btn" id="dMake">방 만들기</button><p class="msg" id="dMsg">방 번호를 받았다면 아래에 눌러 주세요</p><div class="code d" id="typed">&nbsp;</div><div id="pad"></div><button class="btn b" id="dJoin" disabled>들어가기</button></div>
- <div id="dRoom" hidden><p class="msg" style="min-height:0">방 번호</p><div class="code d" id="rcode"></div><div class="slots"><div class="slot" id="s1"></div><div class="slot" id="s2"></div></div><p class="msg" id="rMsg"></p><button class="btn b sm" id="rPlane">비행기 바꾸기</button><div style="height:10px"></div><div id="rStg"></div><button class="btn" id="rGo">출격!</button></div></section>
+ <div id="dRoom" hidden><p class="msg" style="min-height:0">방 번호</p><div class="code d" id="rcode"></div><div class="slots"><div class="slot" id="s1"></div><div class="slot" id="s2"></div></div><p class="msg" id="rMsg"></p><button class="btn b sm" id="rPlane">비행기 바꾸기</button><div style="height:10px"></div><div class="lvl" id="rLv"></div><div id="rStg"></div><button class="btn" id="rGo">출격!</button></div></section>
 
-<div class="ov" id="how" hidden><div class="pn"><h2>조작법</h2><div class="tl"><span>화면을 손가락으로 끌기</span><b>이동</b></div><div class="tl"><span>기관포와 기본 미사일</span><b>자동 발사</b></div><div class="tl"><span>미사일 버튼 길게 누르기</span><b>기 모으기</b></div><div class="tl"><span>꽉 찼을 때 손 떼기</span><b>강력한 한 방</b></div><div class="tl"><span>폭탄 버튼</span><b>필살기 + 5초 보호막</b></div><p style="text-align:left;font-size:15px">M은 미사일 강화(10단계까지), B는 폭탄, +는 수리, ★은 점수예요. 빨간 보급기를 격추하면 나와요. 보스는 약 5분 뒤에 나오고, 변신한 뒤 드러난 빛나는 심장에 꽉 모은 한 방을 맞히면 더 아파요.</p><button class="btn" data-x>알겠어요</button></div></div>
-<div class="ov" id="setp" hidden><div class="pn"><h2>설정</h2><div class="set"><span>효과음</span><button id="sS"></button></div><div class="set"><span>음악</span><button id="sM"></button></div><div class="set"><span>난이도</span><button id="sD"></button></div><div class="set"><span>버튼 위치</span><button id="sH"></button></div><button class="btn" data-x>닫기</button></div></div>
+<div class="ov" id="how" hidden><div class="pn"><h2>조작법</h2><div class="tl"><span>화면을 손가락으로 끌기</span><b>이동</b></div><div class="tl"><span>기관포와 기본 미사일</span><b>자동 발사</b></div><div class="tl"><span>미사일 버튼 길게 누르기</span><b>기 모으기</b></div><div class="tl"><span>꽉 찼을 때 손 떼기</span><b>강력한 한 방</b></div><div class="tl"><span>폭탄 버튼</span><b>필살기 + 5초 보호막</b></div><p style="text-align:left;font-size:15px">M은 미사일 강화(10단계까지), B는 폭탄, +는 수리, ★은 점수예요. 빨간 보급기를 격추하면 나와요. 보스는 1분 30초 뒤에 나오고, 변신한 뒤 드러난 빛나는 심장에 꽉 모은 한 방을 맞히면 더 아파요.</p><button class="btn" data-x>알겠어요</button></div></div>
+<div class="ov" id="setp" hidden><div class="pn"><h2>설정</h2><div class="set"><span>효과음</span><button id="sS"></button></div><div class="set"><span>음악</span><button id="sM"></button></div><div><span>난이도 (다음 판부터)</span><div class="lvl" id="sD"></div></div><div class="set"><span>버튼 위치</span><button id="sH"></button></div><button class="btn" data-x>닫기</button></div></div>
 <div class="ov" id="pause" hidden><div class="pn"><h2 id="pT">잠깐 멈춤</h2><p id="pS" hidden>둘이 할 때는 게임이 멈추지 않아요</p><button class="btn" id="pRes">계속하기</button><button class="btn b sm" id="pSet">설정</button><button class="btn c sm" id="pQuit">그만하기</button></div></div>
 <div class="ov" id="clear" hidden><div class="pn"><h2 id="cT"></h2><div id="cL"></div><p id="cW" hidden>방장이 다음 판을 시작하면 바로 이어져요</p><button class="btn" id="cN">다음 판으로</button></div></div>
 <div class="ov" id="over" hidden><div class="pn"><h2>격추당했어요</h2><div id="oL"></div><p id="oW" hidden>방장이 이어하기를 누르면 다시 출격해요</p><button class="btn" id="oC">이 판부터 이어하기</button><button class="btn c sm" id="oQ">처음 화면으로</button></div></div>
 <div id="end" hidden><video id="vid" playsinline preload="none" src="a/ending.mp4"></video><button id="skip">건너뛰기</button><div id="endc" hidden><h2 style="font-size:32px" id="eT"></h2><p style="margin:0" id="eS"></p><button class="btn b sm" id="eR">영상 다시 보기</button><button class="btn" id="eH">처음 화면으로</button></div></div>
 <div id="toast" hidden role="status"></div>
 <div id="load"><h2 style="font-size:32px">출격 준비 중</h2><i></i></div>
-<script src="js/atlas.js?v=6670ffcabd"></script><script src="js/data.js?v=6670ffcabd"></script><script src="js/sound.js?v=6670ffcabd"></script><script src="js/net.js?v=6670ffcabd"></script><script src="js/game.js?v=6670ffcabd"></script><script src="js/ui.js?v=6670ffcabd"></script><script src="js/web.js?v=6670ffcabd"></script>
+<script src="js/atlas.js?v=78b2cd84e3"></script><script src="js/data.js?v=78b2cd84e3"></script><script src="js/sound.js?v=78b2cd84e3"></script><script src="js/net.js?v=78b2cd84e3"></script><script src="js/game.js?v=78b2cd84e3"></script><script src="js/ui.js?v=78b2cd84e3"></script><script src="js/web.js?v=78b2cd84e3"></script>
 </body></html>

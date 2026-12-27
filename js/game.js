@@ -1,6 +1,6 @@
 // 게임 본체. 논리 화면 폭 360, 적의 등장과 움직임은 (판, 시드, 시간)만으로 정해져서 두 기기에서 똑같이 나온다.
 const G=(()=>{
-const W=360,F=640,BT=300,SCR=42,TH=1600,TAU=Math.PI*2;
+const W=360,F=640,BT=90,SCR=42,TH=1600,TAU=Math.PI*2;
 let VH=720,cv,cx,K=2,img={},shadow={},sp={};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -38,10 +38,17 @@ function foeName(k,pal){const t=n=>ATLAS[n]?n:null;return t(k+'_'+pal)||t(k+'_'+
 // ---------- 판 짜기 ----------
 const riv={3:(X,Y)=>Math.abs(X-.5-.28*Math.sin(Y*TAU))<.15,4:(X,Y)=>Math.abs(X-.45-.2*Math.sin(Y*TAU)-.07*Math.sin(Y*3*TAU))<.14,5:(X,Y)=>Math.abs(X-.5-.24*Math.sin(Y*TAU+.6)-.06*Math.sin(Y*4*TAU))<.155};
 const isWater=(i,x,wy)=>{const Y=((wy%TH)+TH)%TH/TH,X=(x+20)/400;if(SEA[i])return SEA[i][Y*160|0][clamp(X*40|0,0,39)]==='1';return riv[i]?riv[i](X,Y):false};
-function plan(i,seed){
-  const r=rng(seed*7919+i*104729+17),ev=[],st=STAGES[i],add=(t,k,o)=>{ev.push({t,k,...o})};const pick=a=>a[r()*a.length|0];
-  const X=()=>40+r()*280;
-  const ground=(t,k,x,vx=0,dy=0)=>{const e={path:'g',x,vx,dy};if(st.gnd==='sea'||riv[i]){const want=st.gnd==='sea'&&k!=='bunk';let ok=false;for(let q=0;q<14&&!ok;q++){ok=true;for(const d of(k==='dst'?[-70,0,70]:[-30,30]))for(const s of[-14,14])if(isWater(i,e.x+s,-60-dy+d-t*SCR)!==want)ok=false;if(!ok)e.x=30+r()*300}if(!ok)return false}add(t,k,e);return true};
+function plan(i,seed,diff=2){
+  const r=rng(seed*7919+i*104729+17),ev=[],st=STAGES[i],LV=LEVELS[diff],add=(t,k,o)=>{ev.push({t,k,...o})};const pick=a=>a[r()*a.length|0];
+  const X=()=>40+r()*280,busy=[];
+  // 지상 적: 배는 물 위, 나머지는 땅 위에만. 서로 겹치지 않는 자리를 찾고 없으면 조금 뒤로 미룬다
+  const half={bb:[28,112],dst:[17,72],boat:[12,30],base:[44,44],ht:[24,30],bunk:[22,22],truck:[14,22],tank:[16,18]};
+  const ground=(t,k,x,vx=0)=>{const h=half[k],ship=k==='bb'||k==='dst'||k==='boat',mix=!!SEA[i]||!!riv[i];if(ship&&!mix)return false;const y0=k==='bb'?-130:-70;
+    for(let q=0;q<48;q++){const px=q?h[0]+6+r()*(W-h[0]*2-12):clamp(x,h[0]+6,W-h[0]-6),pt=t+(q>>3)*.6;if(pt>BT-6)return false;let ok=true;const wy=y0-pt*SCR;
+      for(const b of busy)if(Math.abs(b.x-px)<b.w+h[0]+4&&Math.abs(b.y-wy)<b.h+h[1]+6){ok=false;break}
+      if(ok&&mix)for(let dy=-h[1];dy<=h[1]&&ok;dy+=h[1]/2)for(const s of[-1,0,1])if(isWater(i,px+s*h[0],wy+dy)!==ship){ok=false;break}
+      if(ok){busy.push({x:px,y:wy,w:h[0]+(vx?20:0),h:h[1]});add(pt,k,{path:'g',x:px,y0,vx:mix?0:vx,f:.9+r()*.8});return true}}
+    return false};
   const waves={
     v(t){const x=90+r()*180;for(let j=0;j<5;j++)add(t+Math.abs(j-2)*.28,'a',{path:'down',x:x+(j-2)*34,v:135,f:j%2===0?.9:0})},
     sine(t){const x=100+r()*160,n=6;for(let j=0;j<n;j++)add(t+j*.34,'a',{path:'sine',x,v:110,am:70,w:2,f:j%3===1?1.1:0})},
@@ -53,18 +60,26 @@ function plan(i,seed){
     bomber(t){add(t,'e',{path:'slow',x:80+r()*200,v:46,f:1});add(t+.7,'a',{path:'down',x:40,v:120,f:.9});add(t+.7,'a',{path:'down',x:320,v:120,f:.9})},
     orb(t){for(const s of[-1,1])add(t,'orb',{path:'hover',x:180+s*(60+r()*50),y:120+r()*50,T:6,f:.8,sway:22})},
     mines(t){for(let j=0;j<6+i*.4;j++)add(t+j*.3,'mine',{path:'slow',x:X(),v:62+r()*24,f:0})},
-    tanks(t){const x=80+r()*200,v=pick([-14,0,14]);for(let j=0;j<4;j++)ground(t+j*.55,'tank',clamp(x+(j%2?36:-36),24,336),v)},
-    trucks(t){for(let j=0;j<2+(i>5);j++)ground(t+j*.7,'truck',50+r()*260,0)},
-    bunk(t){for(let j=0;j<2;j++)ground(t+j*1.1,'bunk',50+r()*260,0)},
-    boats(t){for(let j=0;j<3;j++)ground(t+j*.8,'boat',50+r()*260,0,-1)},
-    dst(t){if(!ground(t,'dst',70+r()*220,0))waves.boats(t)}};
-  const air=['v','sine','swoop','cross','swarm','hover'],heavy=['heli','bomber'].concat(i>=3?['orb']:[],i===6||i===9||i>=7?['mines']:[]),gnd=st.gnd==='sea'?['boats','dst','boats']:st.gnd==='land'?['tanks','trucks','bunk']:['orb','mines','heli'];
-  let t=2.5,n=0,lastA='';
-  while(t<BT-9){const mid=t>150&&t<176;if(!mid){let a;do a=pick(air);while(a===lastA);lastA=a;waves[a](t);if(n%3===1)waves[pick(heavy)](t+1.1);if(n%3===2||(i>4&&n%3===0))waves[pick(gnd)](t+.6)}else if(n%2)waves.v(t);
-    t+=Math.max(2.5,4.3-i*.15-t/BT*1)+r()*.8+(mid?2:0);n++}
-  add(151,'f',{path:'mid',x:180,y:130,T:26,f:1.2});if(i>5)add(224,'f',{path:'mid',x:180,y:130,T:20,f:1.2});
-  const seq=['M','M','B','M','H','M','S','B','M','H','M','B','M'];for(let j=0;j<11;j++)add(12+j*25,'g',{path:'side',s:j%2?1:-1,y:110+r()*70,v:78,f:0,it:seq[j]});
-  ev.sort((a,b)=>a.t-b.t);ev.forEach((e,q)=>{e.id=q;if(!e.it){const z=r();const F0=FOES[e.k];if(F0.sc>=2000)e.it=e.k==='f'?'MB':'S';else if(F0.sc>=900&&z<.22)e.it=z<.1?'H':'S';else if(z<.03)e.it='S'}});return ev}
+    tanks(t){const x=60+r()*240,v=pick([-7,0,7]);let ok=0;for(let j=0;j<5;j++)ok+=ground(t+j*.5,'tank',x+(j%2?36:-36),v)?1:0;return ok},
+    heavyT(t){const x=80+r()*200;const a=ground(t,'ht',x);ground(t+.9,'tank',x-50);ground(t+.9,'tank',x+50);return a},
+    trucks(t){let ok=0;for(let j=0;j<3;j++)ok+=ground(t+j*.6,'truck',50+r()*260)?1:0;return ok},
+    bunk(t){let ok=0;for(let j=0;j<2;j++)ok+=ground(t+j*1,'bunk',50+r()*260)?1:0;return ok},
+    boats(t){let ok=0;for(let j=0;j<4;j++)ok+=ground(t+j*.6,'boat',50+r()*260)?1:0;return ok},
+    dst(t){return ground(t,'dst',70+r()*220)?1:waves.boats(t)}};
+  // 하늘: 편대가 쉬지 않고 이어진다
+  const air=['v','sine','swoop','cross','swarm','hover'],heavy=['heli','bomber'].concat(i>=3?['orb']:[],i>=6?['mines']:[]);
+  let t=2.2,n=0,lastA='';
+  while(t<BT-5){const mid=t>47&&t<57;let a;do a=pick(air);while(a===lastA);lastA=a;waves[a](t);if(!mid&&n%2===1)waves[pick(heavy)](t+.8);if(!mid&&(n%3===2||i>5&&n%3===0))waves[pick(['v','swarm','cross'])](t+1);
+    t+=(Math.max(1.9,3-i*.1-t/BT*.7)+r()*.5+(mid?1.6:0))*LV.gap;n++}
+  // 땅과 바다: 큰 적(기지, 전함) 자리를 먼저 잡고 나머지를 채운다
+  const big=st.gnd==='sea'?['bb','base','bb']:st.gnd==='land'?['base','bb','base']:i===9?['base','base','base']:[];
+  big.forEach((k,j)=>{const at=[13,35,64][j]+r()*4;if(!ground(at,k,60+r()*240)&&!ground(at,k==='bb'?'dst':'base',60+r()*240))waves.bunk(at)});
+  const gw=st.gnd==='sea'?['boats','dst','tanks','boats','bunk','dst']:st.gnd==='land'?['tanks','heavyT','trucks','bunk'].concat(riv[i]?['boats','dst']:[]):i===9?['bunk']:[];
+  if(gw.length){let q=r()*gw.length|0;for(let t=3.5;t<BT-8;t+=(3.3+r()*1.2)*(1+(LV.gap-1)*.6)){for(let z=0;z<3;z++)if(waves[gw[q++%gw.length]](t))break}}
+  else for(let t=8;t<BT-8;t+=7*LV.gap)waves[pick(['orb','heli','bomber'])](t);
+  add(47,'f',{path:'mid',x:180,y:130,T:15,f:1});if(i>5)add(74,'f',{path:'mid',x:180,y:130,T:11,f:1});
+  const seq=['M','B','M','H','M','S','B','M','H','M'];for(let j=0;j<10;j++)add(6+j*8.2,'g',{path:'side',s:j%2?1:-1,y:110+r()*70,v:78,f:0,it:seq[j]});
+  ev.sort((a,b)=>a.t-b.t);ev.forEach((e,q)=>{e.id=q;if(!e.it){const z=r();const F0=FOES[e.k];if(F0.sc>=2000)e.it=e.k==='f'?'MB':e.k==='bb'?'M':e.k==='base'?(z<.5?'B':'H'):'S';else if(F0.sc>=900&&z<.22)e.it=z<.1?'H':'S';else if(z<.03)e.it='S'}});return ev}
 function pos(e,a){ // 등장 후 a초의 위치
   const ez=u=>1-(1-u)**3;switch(e.path){
   case'down':return[e.x+Math.sin(a*1.3+e.id)*8,-40+e.v*a];
@@ -75,17 +90,19 @@ function pos(e,a){ // 등장 후 a초의 위치
   case'hover':{const inT=1.2;if(a<inT)return[e.x,-50+(e.y+50)*ez(a/inT)];const b=a-inT;const x=e.x+Math.sin(b*1.1)*(e.sway||20);if(b<e.T)return[x,e.y+Math.sin(b*1.7)*8];const c=b-e.T;return[x,e.y+Math.sin(b*1.7)*8-c*c*110]}
   case'mid':{const inT=2.2;if(a<inT)return[e.x,-110+(e.y+110)*ez(a/inT)];const b=a-inT;const x=e.x+Math.sin(b*.7)*78;if(b<e.T)return[x,e.y+Math.sin(b*1.1)*16];const c=b-e.T;return[x,e.y-c*c*60]}
   case'slow':return[e.x+Math.sin(a*.8+e.id)*14,-60+e.v*a];
-  case'g':return[e.x+e.vx*a,-70+(SCR+(e.dy?16:0))*a]}
+  case'g':return[e.x+e.vx*a,(e.y0||-70)+SCR*a]}
   return[0,-999]}
 
 // ---------- 시작 ----------
 const mhp=()=>PLANES[S.me.pl].hp;
 function start(o){ // {stage,seed,diff,plane,lv,score,coop,stock}
+  o.diff=clamp(o.diff??2,0,4)|0;
   const boss=o.stage,pl=PLANES[o.plane];
-  S={bt:0,stage:o.stage,seed:o.seed,diff:o.diff,coop:!!o.coop,t:0,ev:plan(o.stage,o.seed),ei:0,en:[],eb:[],pb:[],mi:[],ex:[],pt:[],it:[],tx:[],bm:[],hz:[],shake:0,flash:0,flashC:'#fff',over:0,clear:0,boss:null,bossHp:(9000+3300*boss)*(o.diff?1:.75)*(o.coop?1.65:1),myB:0,rem:{},remB:0,myD:new Map(),intro:3.4,warn:0,kills:0,time:0,pause:false,slow:0,
-    me:{pl:o.plane,x:o.coop&&!o.host?230:o.coop?130:180,y:F+60,hp:pl.hp,stock:o.stock??2,bombs:o.bombs??3,lv:o.lv||1,score:o.score||0,inv:3.5,sh:0,ch:0,chOn:false,gt:0,mt:0,roll:0,dead:false,rs:0,cn:0,cl:0,bn:0,vx:0,beam:0},
+  S={bt:0,stage:o.stage,seed:o.seed,diff:o.diff,coop:!!o.coop,t:0,ev:plan(o.stage,o.seed,o.diff),ei:0,en:[],eb:[],pb:[],mi:[],ex:[],pt:[],it:[],tx:[],bm:[],hz:[],shake:0,flash:0,flashC:'#fff',over:0,clear:0,boss:null,bossHp:(8200+3000*boss)*LEVELS[o.diff].boss*(o.coop?1.65:1),myB:0,rem:{},remB:0,myD:new Map(),intro:3.4,warn:0,kills:0,time:0,pause:false,slow:0,
+    me:{pl:o.plane,x:o.coop&&!o.host?230:o.coop?130:180,y:F+60,hp:pl.hp,stock:o.stock??LEVELS[o.diff].stock,bombs:o.bombs??3,lv:o.lv||1,score:o.score||0,inv:3.5,sh:0,ch:0,chOn:false,gt:0,mt:0,roll:0,dead:false,rs:0,cn:0,cl:0,bn:0,vx:0,beam:0},
     mate:null,seen:{c:0,b:0,init:false}};
-  S.mult=(1+.3*o.stage)*(o.diff?1:.75)*(o.coop?1.55:1);S.bs=(88+9*o.stage)*(o.diff?1:.78);inp.fire=false;inp.bomb=false;inp.dx=inp.dy=0;
+  S.mult=(1+.3*o.stage)*LEVELS[o.diff].hp*(o.coop?1.55:1);S.bs=(88+9*o.stage)*LEVELS[o.diff].bs;S.LV={...LEVELS[o.diff]};{const e=[1.5,1.3,1.2,1.1][o.stage]||1;S.LV.rate*=e;S.mult*=[.62,.75,.9][o.stage]||1} // 앞쪽 판은 조금 순하게
+  inp.fire=false;inp.bomb=false;inp.dx=inp.dy=0;
   Snd.music(STAGES[o.stage].mus);return Promise.all([load('bg'+o.stage),load('boss'+o.stage)]).then(()=>{if(!shadow['boss'+o.stage])shadow['boss'+o.stage]=silh(img['boss'+o.stage],.4);if(o.stage<9){for(const k of['bg','boss'])Promise.resolve(load(k+(o.stage+1))).catch(()=>{})}})}
 
 // ---------- 효과 ----------
@@ -96,19 +113,28 @@ const puff=(x,y,s=1)=>{if(S.pt.length<150)S.pt.push({x,y,vx:(Math.random()-.5)*1
 const text=(x,y,s,c='#ffe04a',big=0)=>{if(S.tx.length<12)S.tx.push({x,y,s,c,t:0,big})};
 
 // ---------- 적 탄 ----------
-const eb=(x,y,a,v,k=0,o)=>{if(S.eb.length<(S.stage>6?280:230))S.eb.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,k,r:k===4?11:k===3?4:5,t:0,...o})};
+const eb=(x,y,a,v,k=0,o)=>{if(S.eb.length<300)S.eb.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,k,r:k===4?11:k===3?4:5,t:0,...o})};
 const fan=(x,y,a,n,sp0,v,k)=>{for(let i=0;i<n;i++)eb(x,y,a+(i-(n-1)/2)*sp0,v,k)};
 const ring=(x,y,n,v,k,o=0)=>{for(let i=0;i<n;i++)eb(x,y,o+i/n*TAU,v,k)};
 function targets(){const L=[];if(!S.me.dead)L.push(S.me);if(S.mate&&!S.mate.dead)L.push(S.mate);return L.length?L:[S.me]}
 const aim=(q,id=0)=>{const L=targets();if(L.length>1&&Net.on&&!Net.host)L.reverse();const p=L[id%L.length];return ang(q,p)};
-function foeFire(e,k){const x=e.px,y=e.py,s=S.stage,v=S.bs;if(y<8||y>F*.74||x<0||x>W)return;const A=aim({x,y},e.id+k);
-  switch(e.k){case'a':if(k===0)eb(x,y+12,A,v,0);break;case'c':if(k<2)fan(x,y,A,s>4?2:1,.16,v*1.12,1);break;case'b':fan(x,y+14,A,s>5?5:3,.24,v,k%2?1:0);break;
-  case'e':k%2?ring(x,y,10+s,v*.8,2,k*.2):fan(x,y+30,A,s>3?5:3,.18,v*1.1,0);break;case'heli':fan(x,y+20,A,1+(s>4),.14,v*1.25,3);break;
-  case'tank':case'boat':fan(x,y,A,s>6?2:1,.2,v*.95,2);break;case'truck':S.hz.push({x,y,a:-Math.PI/2,v:70,t:0,k:'em',id:e.id});Snd.play('mis',.25,1.3);break;
-  case'bunk':for(let q=0;q<4;q++)eb(x,y,k*.42+q*TAU/4,v*.85,1);break;case'dst':k%2?fan(x,y+60,A,5,.2,v,0):[-40,0,44].forEach(d=>eb(x,y+d,aim({x,y:y+d}),v*1.15,2));break;
+const em=(x,y,a,id,v=75)=>{if(S.hz.length<S.LV.em){S.hz.push({x,y,a,v,t:0,k:'em',id});Snd.play('mis',.25,1.3)}};
+function foeFire(e,k){const x=e.px,y=e.py,s=S.stage,v=S.bs,hard=S.diff>2?1:0,DN=Math.PI/2;if(y<(e.k==='bb'?-60:8)||y>F*.74||x<0||x>W)return;if(e.k!=='bb'&&e.k!=='base'&&Math.hypot(x-S.me.x,y-S.me.y)<95)return; // 코앞에서는 쏘지 않는다
+  const A=aim({x,y},e.id+k);
+  switch(e.k){case'a':if((e.id+k)%2===1)em(x,y+12,DN,e.id);else eb(x,y+12,A,v,0);break;case'c':if(k%3===2)em(x,y,DN,e.id);else fan(x,y,A,s>3||hard?2:1,.16,v*1.12,1);break;
+  case'b':if(k%3===1){em(x-10,y+10,DN+.5,e.id);em(x+10,y+10,DN-.5,e.id+1)}else fan(x,y+14,A,(s>5?5:3)+hard,.24,v,k%2?1:0);break;
+  case'e':if(k%3===2){em(x-24,y+10,DN+.7,e.id);em(x+24,y+10,DN-.7,e.id+1)}else k%3?ring(x,y,10+s,v*.8,2,k*.2):fan(x,y+30,A,s>3?5:3,.18,v*1.1,0);break;
+  case'heli':if(k%4===3){em(x-14,y+8,DN+.4,e.id);em(x+14,y+8,DN-.4,e.id+1)}else fan(x,y+20,A,1+(s>4||hard?1:0),.14,v*1.25,3);break;
+  case'tank':fan(x,y,A,s>6||hard?2:1,.2,v*.95,2);break;case'ht':if(k%3===2){em(x-14,y,DN+.8,e.id);em(x+14,y,DN-.8,e.id+1)}else fan(x,y,A,3+hard,.16,v*1.05,2);break;
+  case'truck':em(x+(k%3-1)*8,y,-DN,e.id+k);break;
+  case'bunk':if(k%4===3)em(x,y,A,e.id);else for(let q=0;q<4;q++)eb(x,y,k*.42+q*TAU/4,v*.85,1);break;
+  case'base':{const m=(k/6|0)%3;if(m===0)for(const[a,b]of[[-27,-27],[27,-27],[-27,27],[27,27]])eb(x+a,y+b,aim({x:x+a,y:y+b},e.id),v*(1+.12*(k%2)),2);else if(m===1){if(k%2===0)ring(x,y,12+s,v*.8,1,k*.17)}else if(k%3===0){em(x-24,y,DN+1,e.id);em(x+24,y,DN-1,e.id+1)}else fan(x,y,A,5,.18,v,0);break}
+  case'boat':if(k%3===2)em(x,y,DN,e.id);else fan(x,y,A,s>6||hard?2:1,.2,v*.95,2);break;
+  case'dst':if(k%3===0)fan(x,y+46,A,5,.2,v,0);else if(k%3===1)[-34,46].forEach(d=>fan(x,y+d,aim({x,y:y+d},e.id),2,.14,v*1.1,2));else{em(x-10,y,DN+.9,e.id);em(x+10,y,DN-.9,e.id+1)}break;
+  case'bb':{const P=[-72,40,68][k%3];if(k%8<5)fan(x,y+P,aim({x,y:y+P},e.id),3+hard,.15,v*1.1,2);else if(k%8===5)for(const q of[-1,1]){em(x+q*18,y-20,DN+q*.9,e.id);em(x+q*18,y+16,DN+q*.6,e.id+1)}else for(const q of[-1,1])fan(x+q*20,y,q>0?.45:Math.PI-.45,4,.3,v*.9,1);break}
   case'orb':for(let q=0;q<(s>6?4:3);q++)eb(x,y,k*.33+q*TAU/(s>6?4:3),v*.9,1);break;
-  case'f':{const m=(k/9|0)%3;if(m===0){fan(x-26,y+40,A,3,.2,v,0);fan(x+26,y+40,A,3,.2,v,0)}else if(m===1){if(k%2===0)ring(x,y,14+s,v*.85,1,k*.13)}else for(let q=0;q<5;q++)eb(x,y+20,k*.27+q*TAU/5,v*.95,2)}}}
-const FI={a:9,b:1.5,c:.9,d:9,e:1.25,heli:.62,tank:1.9,truck:3.2,bunk:.55,boat:1.7,dst:1.15,orb:.3,f:.42,g:99,mine:99};
+  case'f':{const m=(k/9|0)%4;if(m===0){fan(x-26,y+40,A,3,.2,v,0);fan(x+26,y+40,A,3,.2,v,0)}else if(m===1){if(k%2===0)ring(x,y,14+s,v*.85,1,k*.13)}else if(m===2){if(k%3===0){em(x-44,y+10,DN+.8,e.id);em(x+44,y+10,DN-.8,e.id+1)}}else for(let q=0;q<5;q++)eb(x,y+20,k*.27+q*TAU/5,v*.95,2)}}}
+const FI={ht:2.4,base:1.05,bb:1.15,a:2.6,b:1.7,c:1.3,d:9,e:1.6,heli:.95,tank:2.8,truck:2.4,bunk:1,boat:2.5,dst:1.7,orb:.45,f:.42,g:99,mine:99};
 
 // ---------- 피해 ----------
 function hurtFoe(e,d,q){if(e.dead||e.py<-20)return;e.my+=d;e.fl=.07;S.myD.set(e.id,{d:e.my,t:S.time});if(e.my+(S.rem[e.id]||0)>=e.hp)kill(e,true)}
@@ -209,15 +235,15 @@ function step(dt){if(!(dt>0))return; // iPhone 은 같은 시각이 두 번 올 
   for(const e of S.en){const a=S.t+S.bt-e.t,q=pos(e,a),f=FOES[e.k];e.fl=Math.max(0,e.fl-dt);
     if(e.path==='swoop'||e.path==='dive'||e.path==='sine'||e.path==='side'){const z=pos(e,a+.06);e.rot=Math.atan2(z[1]-q[1],z[0]-q[0])-Math.PI/2}e.px=q[0];e.py=q[1];
     if((S.rem[e.id]||0)+e.my>=e.hp&&e.py>-30)kill(e,false);
-    if(a>e.nf){foeFire(e,e.fk++);e.nf+=FI[e.k]*(S.diff?1:1.25)}
-    if(a>2&&(e.py>VH+70||e.py<-130||e.px<-90||e.px>W+90))e.gone=true;
+    if(a>e.nf){foeFire(e,e.fk++);e.nf+=FI[e.k]*S.LV.rate}
+    if(a>2&&(e.py>VH+(f.gr?130:70)||e.py<-150||e.px<-90||e.px>W+90))e.gone=true;
     if(!e.dead&&!f.gr&&!p.dead&&p.inv<=0&&Math.hypot(e.px-p.x,e.py-p.y)<f.r*.72+5){hitMe();if(f.hp<200)hurtFoe(e,60)}
     if(!e.dead&&p.sh>0&&!f.gr&&Math.hypot(e.px-p.x,e.py-p.y)<f.r+36)hurtFoe(e,400*dt)}
   S.en=S.en.filter(e=>!e.dead&&!e.gone);stepBoss(dt);
   if(S.boss&&!p.dead&&p.inv<=0&&S.boss.st==='fight'&&inBoss(p.x,p.y,-26))hitMe();
   // 기관포 탄
   for(const b of S.pb){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y<-30||b.x<-20||b.x>W+20){b.x=1e4;continue}
-    for(const e of S.en){const f=FOES[e.k];const hh=e.k==='dst'?66:f.r;if(!e.dead&&Math.abs(b.x-e.px)<f.r&&Math.abs(b.y-e.py)<hh){if(b.own)hurtFoe(e,b.d);if(Math.random()<.4)S.pt.push({x:b.x,y:b.y,vx:0,vy:0,l:.12,t:0,k:2});if(b.own)Snd.play('hit',.35);b.x=1e4;break}}
+    for(const e of S.en){const f=FOES[e.k];const hh=f.hh||f.r;if(!e.dead&&Math.abs(b.x-e.px)<f.r&&Math.abs(b.y-e.py)<hh){if(b.own)hurtFoe(e,b.d);if(Math.random()<.4)S.pt.push({x:b.x,y:b.y,vx:0,vy:0,l:.12,t:0,k:2});if(b.own)Snd.play('hit',.35);b.x=1e4;break}}
     if(b.x<9e3&&inBoss(b.x,b.y,-6)){if(b.own)hurtBoss(b.d);S.pt.push({x:b.x,y:b.y,vx:0,vy:0,l:.12,t:0,k:2});if(b.own)Snd.play('hit',.35);b.x=1e4}}
   S.pb=S.pb.filter(b=>b.x<9e3);
   for(const m of S.mi)stepMis(m,dt);S.mi=S.mi.filter(m=>!m.dead);
@@ -230,7 +256,7 @@ function step(dt){if(!(dt>0))return; // iPhone 은 같은 시각이 두 번 올 
   for(const h of S.hz){h.t+=dt;if(h.k==='em'){if(h.t<2.6){const a=aim(h,h.id);let d=a-h.a;d=Math.atan2(Math.sin(d),Math.cos(d));h.a+=clamp(d,-1.5*dt,1.5*dt)}h.v=Math.min(h.v+110*dt,S.bs*1.7);h.x+=Math.cos(h.a)*h.v*dt;h.y+=Math.sin(h.a)*h.v*dt;if(Math.random()<dt*28)puff(h.x,h.y,.6);if(h.x<-40||h.x>W+40||h.y>VH+30||h.y<-60)h.dead=true;for(const b of S.pb)if(Math.hypot(b.x-h.x,b.y-h.y)<13){h.dead=true;boom(h.x,h.y,.7);b.x=1e4;break}if(!p.dead&&Math.hypot(h.x-p.x,h.y-p.y)<(p.sh>0?46:11)){h.dead=true;boom(h.x,h.y,.8);hitMe()}}
     else{if(!S.boss||S.boss.st!=='fight'||h.t>h.off)h.dead=true;else{h.x=S.boss.x+h.ox;h.y=S.boss.y+h.oy;if(h.t>h.on){if(!h.sn){h.sn=1;Snd.play('fire',.7,.8);S.shake=6}if(!p.dead&&Math.abs(p.x-h.x)<h.w/2+2&&p.y>h.y)hitMe()}}}}
   S.hz=S.hz.filter(h=>!h.dead);S.pb=S.pb.filter(b=>b.x<9e3);
-  for(const b of S.bm){b.t+=dt;if(b.k==='pop'){if(b.t>=0&&!b.d1){b.d1=1;boom(b.x,b.y,b.s)}}else if(b.k==='beam'){const q=b.p;if(q.dead)b.t=99;else if(b.own){for(const e of S.en)if(!e.dead&&Math.abs(e.px-q.x)<b.w/2+FOES[e.k].r&&e.py<q.y)hurtFoe(e,b.d*dt);const o=S.boss;if(o&&Math.abs(o.x-q.x)<BOSSBOX[S.stage][0]/4*.7+b.w/2)hurtBoss(b.d*dt*1.25);for(const x of S.eb)if(Math.abs(x.x-q.x)<b.w/2+4&&x.y<q.y){puff(x.x,x.y);x.x=1e4}}}else if(b.k==='bomb')stepBomb(b,dt)}
+  for(const b of S.bm){b.t+=dt;if(b.k==='pop'){if(b.t>=0&&!b.d1){b.d1=1;boom(b.x,b.y,b.s)}}else if(b.k==='beam'){const q=b.p;if(q.dead)b.t=99;else if(b.own){for(const e of S.en)if(!e.dead&&Math.abs(e.px-q.x)<b.w/2+FOES[e.k].r&&e.py<q.y)hurtFoe(e,b.d*dt);const o=S.boss;if(o&&Math.abs(o.x-q.x)<BOSSBOX[S.stage][0]/4*.7+b.w/2)hurtBoss(b.d*dt*1.25);}}else if(b.k==='bomb')stepBomb(b,dt)}
   S.bm=S.bm.filter(b=>b.t<b.ti);S.eb=S.eb.filter(b=>b.x<9e3);
   for(const o of S.it){o.t+=dt;o.a+=dt;const near=!p.dead&&Math.hypot(o.x-p.x,o.y-p.y)<72;if(near){const a=ang(o,p);o.x+=Math.cos(a)*230*dt;o.y+=Math.sin(a)*230*dt}else{o.x=clamp(o.x+Math.cos(o.a*1.3)*34*dt,20,W-20);o.y+=(o.y<150?56:30)*dt}if(!p.dead&&Math.hypot(o.x-p.x,o.y-p.y)<27){o.dead=true;pick(o)}if(o.y>VH+30||o.t>18)o.dead=true}S.it=S.it.filter(o=>!o.dead);
   for(const e of S.ex)e.t+=dt;S.ex=S.ex.filter(e=>e.t<(e.k===2?1.05:e.k===9?.45:.72));for(const q of S.pt){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt}S.pt=S.pt.filter(q=>q.t<q.l);for(const q of S.tx)q.t+=dt;S.tx=S.tx.filter(q=>q.t<(q.big?1.5:.9));
@@ -241,8 +267,8 @@ function stepMis(m,dt){m.t+=dt;const T=m.ty;
   m.v=Math.min(m.v+(T==='mega'?520:T==='nova'?60:760)*dt,T==='nova'?270:T==='cruise'?470:620);m.x+=Math.sin(m.a)*m.v*dt;m.y-=Math.cos(m.a)*m.v*dt;
   if(T!=='nova'&&Math.random()<dt*(T==='mega'?70:m.own?24:12))puff(m.x-Math.sin(m.a)*8,m.y+Math.cos(m.a)*10,T==='mega'?2.2:.5+m.L*.05);
   if(m.y<-60||m.x<-60||m.x>W+60||m.y>VH+60||m.t>4){m.dead=true;return}
-  if(T==='nova'){for(const e of S.en)if(!e.dead&&Math.hypot(e.px-m.x,e.py-m.y)<m.r+FOES[e.k].r)if(m.own)hurtFoe(e,m.d*1.6*dt);if(inBoss(m.x,m.y,m.r*.4)){if(m.own)hurtBoss(m.d*1.1*dt);m.v=Math.min(m.v,110)}if(m.own)for(const x of S.eb)if(Math.hypot(x.x-m.x,x.y-m.y)<m.r+6){puff(x.x,x.y);x.x=1e4}return}
-  let h=false;for(const e of S.en){const f=FOES[e.k];if(!e.dead&&Math.abs(m.x-e.px)<f.r+3&&Math.abs(m.y-e.py)<(e.k==='dst'?66:f.r)+3){h=true;if(m.own&&T!=='mega')hurtFoe(e,m.d);break}}
+  if(T==='nova'){for(const e of S.en)if(!e.dead&&Math.hypot(e.px-m.x,e.py-m.y)<m.r+FOES[e.k].r)if(m.own)hurtFoe(e,m.d*1.6*dt);if(inBoss(m.x,m.y,m.r*.4)){if(m.own)hurtBoss(m.d*1.1*dt);m.v=Math.min(m.v,110)}return}
+  let h=false;for(const e of S.en){const f=FOES[e.k];if(!e.dead&&Math.abs(m.x-e.px)<f.r+3&&Math.abs(m.y-e.py)<(f.hh||f.r)+3){h=true;if(m.own&&T!=='mega')hurtFoe(e,m.d);break}}
   if(!h&&inBoss(m.x,m.y,-14)){h=true;if(m.own)hurtBoss(m.d,m.x,m.y,T==='mega'&&m.k>=1)}
   if(h){m.dead=true;if(T==='mega'){boom(m.x,m.y,3.4*m.k+.8);S.ex.push({x:m.x,y:m.y,s:4,t:0,k:9});S.flash=.35;S.flashC='#ffe0a0';if(m.own)blast(m.x,m.y,m.r,m.d)}else{boom(m.x,m.y,.42+m.L*.055,m.own&&Math.random()<.5);if(m.own&&m.L>=4)blast(m.x,m.y,m.r,m.d*.35)}}}
 function stepBomb(b,dt){const D=(300+b.L*75)/2.4;S.eb.length&&(S.eb.forEach(q=>puff(q.x,q.y)),S.eb=[]);
@@ -265,15 +291,15 @@ function fxShield(p){if(p.sh>0){const s=92+Math.sin(S.time*9)*4;cx.globalAlpha=p
   const c=p.ch||0;if(c>.2){cx.globalCompositeOperation='lighter';const u=Math.min(1,c/1.55),g=u>=1?sp.gr:u>.6?sp.gl:sp.gb,r=30+u*66+Math.sin(S.time*40)*5*u;dot(g,p.x,p.y-24,r);dot(g,p.x,p.y-24,r*.5);for(let i=0;i<7;i++){const a=i*TAU/7+S.time*3,q=1-((S.time*1.8+i*.37)%1),R=q*(38+u*26);dot(sp.spark,p.x+Math.cos(a)*R,p.y-24+Math.sin(a)*R,5+u*5)}cx.globalCompositeOperation='source-over';if(u>=1){cx.strokeStyle='#ffb0a0';cx.lineWidth=2;cx.globalAlpha=.5+.5*Math.sin(S.time*24);cx.beginPath();cx.arc(p.x,p.y-4,34,0,TAU);cx.stroke();cx.globalAlpha=1}}}
 function foe(e){const st=STAGES[S.stage],n=foeName(FOES[e.k].s,st.pal),q=atl(n),w=q[2]/2,h=q[3]/2,f=FOES[e.k];
   if(!f.gr){cx.globalAlpha=.3;rot(shadow.foe,q[0]/2,q[1]/2,q[2]/2,q[3]/2,e.px+22,e.py+36,w*.72,h*.72,e.rot);cx.globalAlpha=1}
-  else if(e.k==='boat'||e.k==='dst'){cx.globalAlpha=.35;cx.fillStyle='#dff4ff';cx.beginPath();cx.moveTo(e.px-w*.12,e.py-h*.4);cx.lineTo(e.px+w*.12,e.py-h*.4);cx.lineTo(e.px+w*.3,e.py-h*.75);cx.lineTo(e.px-w*.3,e.py-h*.75);cx.fill();cx.globalAlpha=1}
+  else if(e.k==='boat'||e.k==='dst'||e.k==='bb'){cx.globalAlpha=.35;cx.fillStyle='#dff4ff';cx.beginPath();cx.moveTo(e.px-w*.12,e.py-h*.4);cx.lineTo(e.px+w*.12,e.py-h*.4);cx.lineTo(e.px+w*.3,e.py-h*.75);cx.lineTo(e.px-w*.3,e.py-h*.75);cx.fill();cx.globalAlpha=1}
   if(e.k==='b'||e.k==='a'||e.k==='c'){cx.globalCompositeOperation='lighter';cx.save();cx.translate(e.px,e.py);cx.rotate(e.rot+Math.PI);cx.drawImage(sp.flameR,-4,h*.42,8,12+Math.random()*7);cx.restore();cx.globalCompositeOperation='source-over'}
   const dr=()=>rot(img.foe,q[0],q[1],q[2],q[3],e.px,e.py,w,h,e.rot);dr();
   const tur=(nm,x,y,s)=>{const t=atl(nm)||atl('tur2_ol'),a=aim({x,y},e.id)-Math.PI/2;rot(img.foe,t[0],t[1],t[2],t[3],x,y,t[2]/2*s,t[3]/2*s,a)};
-  if(e.k==='tank')tur(foeName('tur',st.pal),e.px,e.py,1);if(e.k==='bunk')tur('tur2_ol',e.px,e.py,1);if(e.k==='dst'){tur('tur2_ol',e.px,e.py+46,.62);tur('tur2_ol',e.px,e.py-34,.62)}if(e.k==='boat')tur('tur2_ol',e.px,e.py+10,.42);
+  if(e.k==='tank')tur(foeName('tur',st.pal),e.px,e.py,1);if(e.k==='bunk')tur('tur2_ol',e.px,e.py,1);if(e.k==='dst'){tur('tur2_ol',e.px,e.py+46,.62);tur('tur2_ol',e.px,e.py-34,.62)}if(e.k==='bb')for(const d of[-72,40,68])tur('tur2_ol',e.px,e.py+d,.82);if(e.k==='ht')tur('tur3_ol',e.px,e.py,.62);if(e.k==='base'){for(const a of[-27,27])for(const b of[-27,27])tur('tur2_ol',e.px+a,e.py+b,.5);tur('tur3_ol',e.px,e.py,.68)}if(e.k==='boat')tur('tur2_ol',e.px,e.py+10,.42);
   if(e.k==='heli'){const t=atl('rot_ol');rot(img.foe,t[0],t[1],t[2],t[3],e.px,e.py+4,t[2]/2,t[3]/2,S.time*26)}
   if(e.k==='orb'||e.k==='mine'){cx.globalCompositeOperation='lighter';dot(sp.gr,e.px,e.py,26+Math.sin(S.time*8+e.id)*7);cx.globalCompositeOperation='source-over'}
   if(e.fl>0){cx.globalCompositeOperation='lighter';cx.globalAlpha=.55;dr();cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
-  const hp=1-(e.my+(S.rem[e.id]||0))/e.hp;if(e.k==='f'&&hp<1){cx.fillStyle='#0009';cx.fillRect(e.px-40,e.py-86,80,5);cx.fillStyle='#ff5a3a';cx.fillRect(e.px-39,e.py-85,78*Math.max(0,hp),3)}if(hp<.45&&f.hp>80&&Math.random()<.3)puff(e.px+(Math.random()-.5)*f.r,e.py,1.2)}
+  const hp=1-(e.my+(S.rem[e.id]||0))/e.hp;if(f.hp>500&&hp<1){const u=e.k==='bunk'?22:40,o=e.k==='f'?86:e.k==='bunk'?34:e.k==='base'?62:20;cx.fillStyle='#0009';cx.fillRect(e.px-u,e.py-o,u*2,5);cx.fillStyle='#ff5a3a';cx.fillRect(e.px-u+1,e.py-o+1,(u*2-2)*Math.max(0,hp),3)}if(hp<.45&&f.hp>80&&Math.random()<.3)puff(e.px+(Math.random()-.5)*f.r,e.py,1.2)}
 function drawBoss(){const b=S.boss;if(!b||b.gone)return;const q=BOSSBOX[S.stage],I=img['boss'+S.stage],w=q[0]/2,h=q[1]/2,fm=b.form&&!(b.tr>1.1)?1:0,sx=fm*q[0];const jx=b.tr>0?(Math.random()-.5)*6:0,x=b.x+jx,y=b.y;const gr=[1,2,4,7,8].includes(S.stage);
   cx.globalAlpha=gr?.42:.32;const sh=shadow['boss'+S.stage];cx.drawImage(sh,sx*.4,0,q[0]*.4,q[1]*.4,x-w*(gr?.5:.4)+(gr?9:26),y-h*(gr?.5:.4)+(gr?12:46),w*(gr?1:.8),h*(gr?1:.8));cx.globalAlpha=1;
   const d=()=>cx.drawImage(I,sx,0,q[0],q[1],x-w/2,y-h/2,w,h);d();
@@ -323,7 +349,7 @@ function hud(){const p=S.me,y=top+12;txt(p.score.toLocaleString('ko'),12,y+4,20)
   const b=S.boss;if(b&&b.st!=='in'){const h=b.fr??1;txt(STAGES[S.stage].b,W/2,y+92,15,'#ffd0c0','center');cx.fillStyle='#070b14';cx.beginPath();cx.roundRect(30,y+103,300,10,4);cx.fill();const g=cx.createLinearGradient(32,0,328,0);g.addColorStop(0,'#ff2a3a');g.addColorStop(1,'#ffb03a');cx.fillStyle=g;cx.fillRect(32,y+105,296*h,6);cx.fillStyle='#fff';cx.fillRect(32+296*.55,y+104,1.5,8)}
   else{const x=W-8;cx.fillStyle='#070b14aa';cx.fillRect(x-4,y+78,4,200);cx.fillStyle='#ffd23f';const u=Math.min(1,S.t/BT);cx.fillRect(x-4,y+78+200*(1-u),4,200*u);const l=Math.max(0,Math.ceil(BT-S.t));txt('보스까지 '+(l/60|0)+':'+String(l%60).padStart(2,'0'),W-12,y+68,13,'#ffe9a8','right',3)}
   const m=S.mate;if(m){txt(m.name+(m.out?' (격추)':''),W-58,y+6,13,'#8fe89a','right',3);for(let i=0;i<m.hp;i++){cx.fillStyle='#5fe07a';cx.fillRect(W-65-i*9,y+16,7,6)}}
-  if(S.intro>0&&S.t<5){const u=Math.min(1,S.intro)*Math.min(1,(3.4-S.intro)*3);cx.globalAlpha=u;cx.fillStyle='#070b14a0';cx.fillRect(0,F*.36,W,104);txt((S.stage+1)+'판',W/2,F*.36+32,30,'#ffd23f','center',5);txt(STAGES[S.stage].n,W/2,F*.36+70,28,'#fff','center',5);cx.globalAlpha=1}
+  if(S.intro>0&&S.t<5){const u=Math.min(1,S.intro)*Math.min(1,(3.4-S.intro)*3);cx.globalAlpha=u;cx.fillStyle='#070b14a0';cx.fillRect(0,F*.36,W,104);txt((S.stage+1)+'판 · '+S.LV.n,W/2,F*.36+32,28,'#ffd23f','center',5);txt(STAGES[S.stage].n,W/2,F*.36+70,28,'#fff','center',5);cx.globalAlpha=1}
   if(S.warn>.01){const o=Math.sin(S.time*11)>0;cx.fillStyle=o?'#ff102055':'#ff102022';cx.fillRect(0,F*.38,W,92);cx.fillStyle='#ffce1a';for(let i=-1;i<20;i++)for(const q of[F*.38,F*.38+84]){const xx=i*24+(S.time*50)%24;cx.beginPath();cx.moveTo(xx,q);cx.lineTo(xx+12,q);cx.lineTo(xx+4,q+8);cx.lineTo(xx-8,q+8);cx.fill()}txt('경고',W/2,F*.38+30,34,o?'#fff':'#ffb0a0','center',6);txt(STAGES[S.stage].b+' 접근 중',W/2,F*.38+65,18,'#ffe0a0','center',4)}
   if(p.dead&&p.rs<0&&S.mate&&!S.mate.out)txt('짝꿍이 싸우는 중! 깨면 부활해요',W/2,F*.55,16,'#fff','center',4)}
 
