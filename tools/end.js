@@ -1,0 +1,5 @@
+const {serve,launch}=require('./br');const fs=require('fs');const [,,mode,port,...a]=process.argv;(async()=>{const s=await serve(__dirname,+port);const b=await launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(`http://localhost:${port}/end.html`);await p.waitForFunction('window.ready',null,{timeout:40000});fs.mkdirSync('fr',{recursive:true});
+const w=(f,d)=>fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));if(mode==='t'){const T=Date.now();for(const t of a)w(`/tmp/e_${t}.png`,await p.evaluate(t=>frame(t),+t));console.log((Date.now()-T)/a.length,'ms/frame')}
+else if(mode==='title'){await p.evaluate(()=>size(1080,1920));w('/tmp/title.jpg',await p.evaluate(t=>frame(t,{title:1,q:.95}),+a[0]))}
+else{const [k,n,N]=a.map(Number);const end=Date.now()+(+a[3]||1e9);for(let i=k;i<N;i+=n){const f='fr/'+String(i).padStart(5,'0')+'.jpg';if(fs.existsSync(f))continue;if(Date.now()>end)break;w(f,await p.evaluate(t=>frame(t),i/24))}}
+await b.close();s.close()})().catch(e=>{console.log(e.message);process.exit(1)})

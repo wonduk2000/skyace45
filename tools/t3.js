@@ -1,0 +1,4 @@
+const {serve,launch}=require('./br');(async()=>{const s=await serve(__dirname+'/../out',8172);const b=await launch();const p=await b.newPage({viewport:{width:390,height:800}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://localhost:8172/index.html`);await p.waitForFunction('window.__ui&&__ui.state==="title"&&document.getElementById("load").hidden');await p.evaluate(()=>{window.requestAnimationFrame=()=>0});
+for(let i=0;i<20;i++){const r=await p.evaluate(async i=>{const o=[];for(const fire of[0,1]){await G.start({stage:0,seed:5,lv:4,plane:i,diff:1});const S=G.S;S.t=299.5;S.ei=S.ev.length;let t0=0;S.bossHp=1e7;for(let k=0;k<30*30;k++){S.me.inv=1;if(S.boss)G.inp.dx=S.boss.x-S.me.x;G.inp.fire=fire&&(S.time%2)<1.7;G.step(1/30)}o.push(Math.round(S.myB/26))}return PLANES[i].n+' '+[PLANES[i].gun,PLANES[i].mis,PLANES[i].chg,PLANES[i].pow]+' dps '+o},i);console.log(r)}
+await b.close();s.close()})()

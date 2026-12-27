@@ -1,0 +1,4 @@
+const {serve,launch}=require('./br');const fs=require('fs');(async()=>{const s=await serve(__dirname,8101);const b=await launch();const p=await b.newPage();p.on('console',m=>console.log(m.text()));p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:8101/r1.html');await p.waitForFunction('window.ready',null,{timeout:15000});
+fs.mkdirSync('raw',{recursive:true});const ids=await p.evaluate(()=>Object.keys(P));const only=process.argv[2]==='x';console.time('t');
+for(const id of ids){if(process.argv[3]&&id!==process.argv[3])continue;const r=await p.evaluate(([id,only])=>{const o=B(P[id]),S=P[id].S*1.04,z=[];z.push(shot(o,{S,w:640}));if(!only)for(const a of[-.72,-.38,0,.38,.72])z.push(shot(o,{S,w:384,roll:a}));return z},[id,only]);r.forEach((d,i)=>fs.writeFileSync(`raw/${id}_${i}.png`,Buffer.from(d.split(',')[1],'base64')))}
+console.timeEnd('t');await b.close();s.close()})()

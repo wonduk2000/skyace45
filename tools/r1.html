@@ -1,0 +1,10 @@
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script><body style="margin:0;background:#345"><script type="module">
+import {THREE,RoomEnvironment,buildPlane,PLANES} from './lib.js';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.92;
+const pm=new THREE.PMREMGenerator(R),env=pm.fromScene(new RoomEnvironment(),.04).texture;
+window.shot=(obj,o)=>{const sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.38;const S=o.S,W=o.w,H=o.h||o.w;
+ const h=S*(H/W);const t=(o.tilt??14)*Math.PI/180,cam=new THREE.OrthographicCamera(-S/2,S/2,h/2,-h/2,.1,400);cam.position.set(0,-Math.sin(t)*150,Math.cos(t)*150);cam.up.set(0,1,0);cam.lookAt(0,0,0);
+ const L=new THREE.DirectionalLight(0xfff1dc,3.3);L.position.set(-S*.55,S*.55,S*.9);L.castShadow=true;L.shadow.mapSize.set(1024,1024);const c=L.shadow.camera;c.left=c.bottom=-S*.8;c.right=c.top=S*.8;c.far=S*4;L.shadow.bias=-.0008;L.shadow.normalBias=S*.002;sc.add(L,new THREE.HemisphereLight(0xbcd4ff,0x40352a,.55));
+ const p=new THREE.Group();p.add(obj);p.rotation.z=o.yaw||0;obj.rotation.y=o.roll||0;sc.add(p);R.setSize(W,H);R.render(sc,cam);p.remove(obj);return R.domElement.toDataURL('image/png')};
+window.B=buildPlane;window.P=PLANES;window.THREE=THREE;import('./foe.js').then(m=>window.F=m).catch(e=>console.log('nofoe',e.message)).finally(()=>window.ready=1);
+</script>
